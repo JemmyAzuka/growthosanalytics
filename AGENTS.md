@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Architecture Decisions
+- Keep GrowthOS scenario data and calculations client-side; add persistence only when explicitly requested, so the analytics sandbox works immediately without a backend.

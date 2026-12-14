@@ -868,7 +868,7 @@ function OptimizerView({
   const profitGain = rows.reduce((total, row) => total + row.profitGain, 0);
   const currentProfit = rows.reduce((total, row) => total + row.currentContribution, 0) - budget;
   const projectedProfit = currentProfit + profitGain;
-  const curveData = curves.map((point) => ({ ...point, spend: point.spend }));
+  const curveData = curves.map((point) => ({ ...point, spend: point["spend"] }));
   const barData = rows.map((row) => ({ name: row.shortName, current: row.currentSpend, recommended: row.recommendedSpend }));
 
   return (

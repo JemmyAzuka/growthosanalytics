@@ -5,6 +5,7 @@ import {
   getAttributionRows,
   getBudgetAllocation,
   getUnitEconomics,
+  parseChannelJson,
 } from "@/lib/growthos";
 
 describe("GrowthOS unit economics", () => {
@@ -16,6 +17,25 @@ describe("GrowthOS unit economics", () => {
     expect(result.ltvCac12).toBeCloseTo(87.8696 / 48, 4);
     expect(result.paybackMonths).toBeGreaterThan(0);
     expect(getUnitEconomics("ecommerce", { ...DEFAULT_INPUTS.ecommerce, cac: 40 }).paybackMonths).toBe(0);
+  });
+
+  it("parses pasted JSON rows into recognized channel metrics", () => {
+    const result = parseChannelJson(
+      JSON.stringify({
+        rows: [
+          { source: "Meta Ads", ad_spend: 12500, attributed_conversions: 250 },
+          { channel: "unknown network", spend: 900, conversions: 4 },
+        ],
+      }),
+    );
+
+    expect(result.rows).toEqual([{ id: "meta", spend: 12500, conversions: 250 }]);
+    expect(result.unmatchedCount).toBe(1);
+  });
+
+  it("rejects malformed or unsupported pasted JSON safely", () => {
+    expect(parseChannelJson("not json").message).toContain("valid JSON");
+    expect(parseChannelJson('{"data":[]}').message).toContain("rows array");
   });
 
   it("compounds fintech net take-rate contribution by monthly retention", () => {

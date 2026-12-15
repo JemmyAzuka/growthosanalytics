@@ -194,6 +194,42 @@ export interface CsvChannelRow {
   conversions: number;
 }
 
+export function parseChannelJson(text: string): { rows: CsvChannelRow[]; unmatchedCount: number; message?: string } {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return { rows: [], unmatchedCount: 0, message: "Enter valid JSON, then preview it again." };
+  }
+
+  const entries = Array.isArray(parsed)
+    ? parsed
+    : isRecord(parsed) && Array.isArray(parsed["rows"])
+      ? parsed["rows"]
+      : null;
+  if (!entries) {
+    return { rows: [], unmatchedCount: 0, message: "Paste a JSON array, or an object containing a rows array." };
+  }
+
+  const csvRows = entries.map((entry) => {
+    if (!isRecord(entry)) return ",,";
+    const channel = entry["channel"] ?? entry["source"] ?? entry["marketing_channel"] ?? "";
+    const spend = entry["spend"] ?? entry["ad_spend"] ?? entry["cost"] ?? "";
+    const conversions = entry["conversions"] ?? entry["attributed_conversions"] ?? entry["orders"] ?? "";
+    return [channel, spend, conversions].map(escapeCsvValue).join(",");
+  });
+
+  return parseChannelCsv(["channel,spend,conversions", ...csvRows].join("\n"));
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function escapeCsvValue(value: unknown) {
+  return `"${String(value ?? "").replaceAll('"', '""')}"`;
+}
+
 export function parseChannelCsv(text: string): { rows: CsvChannelRow[]; unmatchedCount: number; message?: string } {
   const lines = text.split(/\r?\n/).filter((line) => line.trim().length > 0);
   const headerLine = lines.shift();

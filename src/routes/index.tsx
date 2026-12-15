@@ -59,6 +59,7 @@ import {
   getBudgetRows,
   getCohortRetention,
   getUnitEconomics,
+  parseChannelJson,
   parseChannelCsv,
   formatCurrency,
   formatNumber,
@@ -232,6 +233,8 @@ function Index() {
   const [objective, setObjective] = useState<BudgetObjective>("profit");
   const [appliedAllocation, setAppliedAllocation] = useState<number[] | null>(null);
   const [dialog, setDialog] = useState<"upload" | "export" | null>(null);
+  const [dataEntryMode, setDataEntryMode] = useState<"file" | "paste">("file");
+  const [pastedJson, setPastedJson] = useState("");
   const [codeDrawerOpen, setCodeDrawerOpen] = useState(false);
   const [codeTab, setCodeTab] = useState<CodeTab>("sql");
   const [csvPreview, setCsvPreview] = useState<ReturnType<typeof parseChannelCsv> | null>(null);
@@ -296,6 +299,8 @@ function Index() {
     setCsvPreview(parseChannelCsv(await file.text()));
     event.currentTarget.value = "";
   };
+
+  const previewPastedJson = () => setCsvPreview(parseChannelJson(pastedJson));
 
   const openCodeDrawer = () => {
     setCodeTab(activeTab === "unit" ? "sql" : activeTab === "attribution" ? "attribution" : "clv");
@@ -430,8 +435,8 @@ function Index() {
             })}
           </nav>
           <div className="header-utility-actions">
-            <button className="button button-quiet" type="button" onClick={() => { setCsvPreview(null); setDialog("upload"); }}>
-              <FileUp size={15} /> <span>Upload Custom CSV</span>
+            <button className="button button-quiet" type="button" onClick={() => { setCsvPreview(null); setPastedJson(""); setDataEntryMode("file"); setDialog("upload"); }}>
+              <FileUp size={15} /> <span>Add Channel Data</span>
             </button>
             <button className="button button-quiet" type="button" onClick={openCodeDrawer}>
               <Code2 size={15} /> <span>SQL &amp; Python Logic</span>
@@ -521,16 +526,40 @@ function Index() {
         </div>
       </main>
 
+      <footer className="app-footer">
+        <span>Created by <strong>Ifeoma Azuka</strong> @ MIMA Labs</span>
+      </footer>
+
       {dialog === "upload" ? (
-        <Modal title="Upload channel data" eyebrow="CUSTOM CSV" onClose={() => setDialog(null)}>
-          <p className="modal-description">Bring your channel-level spend and conversion data into this local scenario. Files are read in this browser only.</p>
-          <label className="upload-dropzone">
-            <input aria-label="Choose a CSV file" type="file" accept=".csv,text/csv" onChange={handleCsvUpload} />
-            <span className="upload-icon"><FileUp size={21} /></span>
-            <strong>Choose a CSV file</strong>
-            <span>Expected columns: <code>channel, spend, conversions</code></span>
-            <small>Recognized channels map to the six core channel groups.</small>
-          </label>
+        <Modal title="Add channel data" eyebrow="LOCAL DATA SOURCE" onClose={() => setDialog(null)}>
+          <p className="modal-description">Bring channel-level spend and conversion data into this scenario by file or paste. Data is processed in this browser only.</p>
+          <div className="data-entry-tabs" role="tablist" aria-label="Choose a data entry method">
+            <button type="button" role="tab" aria-selected={dataEntryMode === "file"} className={dataEntryMode === "file" ? "data-entry-tab selected" : "data-entry-tab"} onClick={() => { setDataEntryMode("file"); setCsvPreview(null); }}><FileUp size={14} /> Upload CSV</button>
+            <button type="button" role="tab" aria-selected={dataEntryMode === "paste"} className={dataEntryMode === "paste" ? "data-entry-tab selected" : "data-entry-tab"} onClick={() => { setDataEntryMode("paste"); setCsvPreview(null); }}><Clipboard size={14} /> Paste JSON</button>
+          </div>
+          {dataEntryMode === "file" ? (
+            <label className="upload-dropzone">
+              <input aria-label="Choose a CSV file" type="file" accept=".csv,text/csv" onChange={handleCsvUpload} />
+              <span className="upload-icon"><FileUp size={21} /></span>
+              <strong>Choose a CSV file</strong>
+              <span>Expected columns: <code>channel, spend, conversions</code></span>
+              <small>Recognized channels map to the six core channel groups.</small>
+            </label>
+          ) : (
+            <div className="paste-json-panel">
+              <label className="paste-json-label" htmlFor="channel-json-data">Paste a JSON array or an object with a rows array</label>
+              <textarea
+                id="channel-json-data"
+                aria-label="Paste JSON channel data"
+                value={pastedJson}
+                onChange={(event) => { setPastedJson(event.currentTarget.value); setCsvPreview(null); }}
+                placeholder={'[{"channel":"meta","spend":42000,"conversions":120}]'}
+                spellCheck={false}
+              />
+              <div className="paste-json-hint">Accepted fields: channel / source, spend / ad_spend / cost, conversions / orders.</div>
+              <button className="button button-quiet preview-paste-button" type="button" disabled={!pastedJson.trim()} onClick={previewPastedJson}>Preview pasted data <ArrowRight size={13} /></button>
+            </div>
+          )}
           {csvPreview ? (
             <div className={csvPreview.rows.length ? "csv-preview success" : "csv-preview error"}>
               <div className="csv-preview-heading"><span>{csvPreview.rows.length ? <Check size={14} /> : <CircleHelp size={14} />}</span><strong>{csvPreview.rows.length ? `${csvPreview.rows.length} channel rows recognized` : "Could not map this CSV"}</strong></div>

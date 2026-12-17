@@ -12,6 +12,7 @@ import {
   CircleHelp,
   Clipboard,
   Code2,
+  Database,
   Download,
   FileUp,
   Landmark,
@@ -221,6 +222,58 @@ const OBJECTIVES: { id: BudgetObjective; label: string }[] = [
   { id: "target-cac", label: "Hit target blended CAC" },
 ];
 
+type ConnectorOptionId = "google-ads" | "meta-ads" | "bigquery" | "ga4-export" | "search-console";
+
+const CONNECTOR_OPTIONS: {
+  id: ConnectorOptionId;
+  name: string;
+  scope: string;
+  description: string;
+  icon: LucideIcon;
+  setup: string;
+}[] = [
+  {
+    id: "google-ads",
+    name: "Google Ads",
+    scope: "Paid media",
+    description: "Campaign spend, clicks, and reported conversions.",
+    icon: Search,
+    setup: "Add and link Google Ads from Lovable Project Settings → Connectors. Account reports still need to be mapped before they appear in this dashboard.",
+  },
+  {
+    id: "meta-ads",
+    name: "Meta Ads",
+    scope: "Paid media",
+    description: "Facebook and Instagram campaign spend and results.",
+    icon: Activity,
+    setup: "Add and link Meta Ads from Lovable Project Settings → Connectors. Account reports still need to be mapped before they appear in this dashboard.",
+  },
+  {
+    id: "bigquery",
+    name: "BigQuery",
+    scope: "Data warehouse",
+    description: "Channel reporting tables and exported analytics data.",
+    icon: Database,
+    setup: "Add and link BigQuery from Lovable Project Settings → Connectors. Choose the reporting tables and fields you want GrowthOS to use.",
+  },
+  {
+    id: "ga4-export",
+    name: "GA4 via BigQuery",
+    scope: "Web analytics",
+    description: "Traffic and event data from a GA4 BigQuery export.",
+    icon: BarChart3,
+    setup: "Enable the BigQuery export in your GA4 property, then add and link BigQuery from Lovable Project Settings → Connectors. The Google Analytics link available here sends tracking events; it does not read GA4 reports.",
+  },
+  {
+    id: "search-console",
+    name: "Google Search Console",
+    scope: "Organic search",
+    description: "Search clicks, impressions, and queries—not paid spend.",
+    icon: Search,
+    setup: "Add and link Google Search Console from Lovable Project Settings → Connectors. Search performance data must be mapped before it can populate a GrowthOS view.",
+  },
+];
+
 function Index() {
   const [industry, setIndustry] = useState<Industry>("ecommerce");
   const [inputs, setInputs] = useState<ScenarioInputs>(DEFAULT_INPUTS.ecommerce);
@@ -232,9 +285,10 @@ function Index() {
   const [budgetTotal, setBudgetTotal] = useState<number | null>(null);
   const [objective, setObjective] = useState<BudgetObjective>("profit");
   const [appliedAllocation, setAppliedAllocation] = useState<number[] | null>(null);
-  const [dialog, setDialog] = useState<"upload" | "export" | null>(null);
+  const [dialog, setDialog] = useState<"upload" | "export" | "connectors" | null>(null);
   const [dataEntryMode, setDataEntryMode] = useState<"file" | "paste">("file");
   const [pastedJson, setPastedJson] = useState("");
+  const [selectedConnector, setSelectedConnector] = useState<ConnectorOptionId>("google-ads");
   const [codeDrawerOpen, setCodeDrawerOpen] = useState(false);
   const [codeTab, setCodeTab] = useState<CodeTab>("sql");
   const [csvPreview, setCsvPreview] = useState<ReturnType<typeof parseChannelCsv> | null>(null);
@@ -438,6 +492,9 @@ function Index() {
             <button className="button button-quiet" type="button" onClick={() => { setCsvPreview(null); setPastedJson(""); setDataEntryMode("file"); setDialog("upload"); }}>
               <FileUp size={15} /> <span>Add Channel Data</span>
             </button>
+            <button className="button button-quiet" type="button" onClick={() => setDialog("connectors")}>
+              <Database size={15} /> <span>Data Connectors</span>
+            </button>
             <button className="button button-quiet" type="button" onClick={openCodeDrawer}>
               <Code2 size={15} /> <span>SQL &amp; Python Logic</span>
             </button>
@@ -529,6 +586,41 @@ function Index() {
       <footer className="app-footer">
         <span>Created by <strong>Ifeoma Azuka</strong> @ MIMA Labs</span>
       </footer>
+
+      {dialog === "connectors" ? (
+        <Modal title="Analytics data connectors" eyebrow="DATA SOURCES" onClose={() => setDialog(null)} className="connector-modal-card">
+          <p className="modal-description">Choose a source to see how to add it. You manage and link these services in Lovable; GrowthOS currently imports channel metrics through CSV or pasted JSON.</p>
+          <div className="connector-options-grid" aria-label="Available analytics sources">
+            {CONNECTOR_OPTIONS.map((option) => {
+              const Icon = option.icon;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  className={selectedConnector === option.id ? "connector-option selected" : "connector-option"}
+                  aria-pressed={selectedConnector === option.id}
+                  onClick={() => setSelectedConnector(option.id)}
+                >
+                  <span className="connector-option-icon"><Icon size={16} /></span>
+                  <span className="connector-option-copy"><strong>{option.name}</strong><small>{option.description}</small></span>
+                  <span className="connector-option-scope">{option.scope}</span>
+                </button>
+              );
+            })}
+          </div>
+          {CONNECTOR_OPTIONS.find((option) => option.id === selectedConnector) ? (
+            <div className="connector-setup-note">
+              <div className="connector-setup-heading"><Link2 size={14} /><strong>How to add {CONNECTOR_OPTIONS.find((option) => option.id === selectedConnector)?.name}</strong></div>
+              <p>{CONNECTOR_OPTIONS.find((option) => option.id === selectedConnector)?.setup}</p>
+              <small>Linking a connector alone does not turn on automatic syncing or change the sample metrics.</small>
+            </div>
+          ) : null}
+          <div className="modal-actions">
+            <button className="button button-quiet" type="button" onClick={() => { setDialog(null); setDataEntryMode("file"); setCsvPreview(null); }}>Use CSV or JSON instead</button>
+            <button className="button button-primary" type="button" onClick={() => setDialog(null)}>Done</button>
+          </div>
+        </Modal>
+      ) : null}
 
       {dialog === "upload" ? (
         <Modal title="Add channel data" eyebrow="LOCAL DATA SOURCE" onClose={() => setDialog(null)}>
@@ -1031,10 +1123,10 @@ function getHeatLevel(value: number) {
   return 1;
 }
 
-function Modal({ title, eyebrow, onClose, children }: { title: string; eyebrow: string; onClose: () => void; children: React.ReactNode }) {
+function Modal({ title, eyebrow, onClose, children, className }: { title: string; eyebrow: string; onClose: () => void; children: React.ReactNode; className?: string }) {
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <section className="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title" onClick={(event) => event.stopPropagation()}>
+      <section className={`modal-card ${className ?? ""}`} role="dialog" aria-modal="true" aria-labelledby="modal-title" onClick={(event) => event.stopPropagation()}>
         <div className="modal-header"><div><div className="eyebrow">{eyebrow}</div><h2 id="modal-title">{title}</h2></div><button className="icon-button" aria-label="Close dialog" type="button" onClick={onClose}><X size={18} /></button></div>
         {children}
       </section>

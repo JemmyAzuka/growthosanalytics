@@ -58,7 +58,9 @@ describe("GrowthOS unit economics", () => {
     expect(metaConservative).toBeDefined();
     expect(metaStronger).toBeDefined();
     expect(metaStronger?.incrementalCac).toBeLessThan(metaConservative?.incrementalCac ?? 0);
-    expect(conservative.reduce((total, row) => total + row.attributedConversions, 0)).toBeCloseTo(inputs.monthlySpend / inputs.cac, 1);
+    expect(conservative.reduce((total, row) => total + row.attributedConversions, 0)).toBe(
+      Math.round(inputs.monthlySpend / inputs.cac),
+    );
   });
 
   it("allocates the full budget across the six recommended channel values", () => {

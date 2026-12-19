@@ -16,6 +16,7 @@ import {
   Download,
   FileUp,
   Landmark,
+  Link2,
   Layers3,
   Moon,
   MoreHorizontal,

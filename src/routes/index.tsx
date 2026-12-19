@@ -16,7 +16,6 @@ import {
   Download,
   FileUp,
   Landmark,
-  Link2,
   Layers3,
   Moon,
   MoreHorizontal,
@@ -611,7 +610,7 @@ function Index() {
           </div>
           {CONNECTOR_OPTIONS.find((option) => option.id === selectedConnector) ? (
             <div className="connector-setup-note">
-              <div className="connector-setup-heading"><Link2 size={14} /><strong>How to add {CONNECTOR_OPTIONS.find((option) => option.id === selectedConnector)?.name}</strong></div>
+              <div className="connector-setup-heading"><ArrowRight size={14} /><strong>How to add {CONNECTOR_OPTIONS.find((option) => option.id === selectedConnector)?.name}</strong></div>
               <p>{CONNECTOR_OPTIONS.find((option) => option.id === selectedConnector)?.setup}</p>
               <small>Linking a connector alone does not turn on automatic syncing or change the sample metrics.</small>
             </div>
